@@ -53,12 +53,12 @@ static int ramdisk_make_request(struct request_queue *q, struct bio *bio)
         size_t len = bvec->bv_len;
         loff_t offset = (loff_t)sector << 9;   /* 扇区号 → 字节偏移 */
 
-        /* 越界检查 */
+        /* 越界检查：bio 已 endio 过，必须返回 0；返回非 0 内核会重调本函数（double endio） */
         if (offset + len > RAMDISK_SIZE) {
             pr_err("ramdisk: bio out of range (sector=%llu len=%zu)\n",
                    (unsigned long long)sector, len);
             bio_endio(bio, -EIO);
-            return -EIO;
+            return 0;
         }
 
         /* 把页映射到内核地址（(page, offset) → 虚拟地址） */
